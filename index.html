@@ -221,7 +221,7 @@
         <button class="btn btn-primary" id="btn-new-repay" onclick="openRepayModal()">+ Record Repayment</button>
       </div>
       <div class="card"><div class="table-wrap">
-        <table><thead><tr><th>Date</th><th>Borrower</th><th>Loan</th><th>Principal Paid</th><th>Interest Paid</th><th>Outstanding After</th><th>Interest Distributed To</th></tr></thead>
+        <table><thead><tr><th>Date</th><th>Borrower</th><th>Loan</th><th>Principal Paid</th><th>Interest Paid</th><th>Outstanding After</th><th>Interest Distributed To</th><th id="repay-action-head"></th></tr></thead>
         <tbody id="repay-tbody"></tbody></table>
       </div></div>
     </div>
@@ -229,25 +229,34 @@
     <!-- MONTHLY TOTALS -->
     <div class="page" id="page-monthly-totals">
       <div class="section-header">
-        <div><div class="section-title">Monthly Totals</div><div class="section-sub">Savings, MGR & repayments broken down by month</div></div>
+        <div><div class="section-title">Monthly Totals</div><div class="section-sub">Money coming in and going out each month</div></div>
       </div>
       <div class="card"><div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th rowspan="2" style="vertical-align:bottom">Month</th>
-              <th colspan="4" style="text-align:center;border-left:2px solid var(--white)">Savings</th>
-              <th colspan="3" style="text-align:center;border-left:2px solid var(--white)">MGR</th>
-              <th colspan="3" style="text-align:center;border-left:2px solid var(--white)">Repayments</th>
+              <th colspan="3" style="text-align:center;border-left:2px solid var(--white)">Savings</th>
+              <th colspan="2" style="text-align:center;border-left:2px solid var(--white)">MGR</th>
+              <th colspan="2" style="text-align:center;border-left:2px solid var(--white)">Repayments</th>
+              <th rowspan="2" style="vertical-align:bottom;border-left:2px solid var(--white)">Loans Issued (Out)</th>
+              <th rowspan="2" style="vertical-align:bottom;border-left:2px solid var(--white)">Total In</th>
+              <th rowspan="2" style="vertical-align:bottom">Total Out</th>
+              <th rowspan="2" style="vertical-align:bottom">Net</th>
             </tr>
             <tr>
-              <th style="border-left:2px solid var(--white)">Regular</th><th>Interest</th><th>MGR Reinvest</th><th>Total</th>
-              <th style="border-left:2px solid var(--white)">Collected</th><th>Reinvested</th><th>Taken Home</th>
-              <th style="border-left:2px solid var(--white)">Principal</th><th>Interest</th><th>Total</th>
+              <th style="border-left:2px solid var(--white)">Regular</th><th>Interest †</th><th>MGR Reinvest †</th>
+              <th style="border-left:2px solid var(--white)">Collected (In)</th><th>Taken Home (Out)</th>
+              <th style="border-left:2px solid var(--white)">Principal</th><th>Interest</th>
             </tr>
           </thead>
           <tbody id="monthly-totals-tbody"></tbody>
         </table>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:14px;line-height:1.6">
+        <strong>Total In</strong> = regular savings + MGR collected + principal repaid + interest repaid.<br>
+        <strong>Total Out</strong> = MGR taken home + loans issued. &nbsp;<strong>Net</strong> = Total In − Total Out.<br>
+        † Interest credited to savings and MGR reinvestments are shown for information only; they are already counted under Repayments / MGR, so they are not added to Total In.
       </div></div>
     </div>
 
@@ -313,10 +322,10 @@
 
 <!-- ===== MODALS ===== -->
 
-<!-- MGR Modal -->
+<!-- MGR Modal (record + edit) -->
 <div class="modal-overlay" id="modal-mgr">
   <div class="modal">
-    <div class="modal-title">Record MGR Month</div>
+    <div class="modal-title" id="mgr-modal-title">Record MGR Month</div>
     <div class="form-row">
       <div class="form-group"><label>Month</label><select id="mgr-month"></select></div>
       <div class="form-group"><label>Year</label><select id="mgr-year"></select></div>
@@ -340,7 +349,7 @@
     <div class="alert alert-info" id="mgr-reinvest-preview" style="margin-top:10px;display:none"></div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('modal-mgr')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveMgr()">Save</button>
+      <button class="btn btn-primary" id="mgr-save-btn" onclick="saveMgr()">Save</button>
     </div>
   </div>
 </div>
@@ -377,10 +386,10 @@
   </div>
 </div>
 
-<!-- Loan Modal -->
+<!-- Loan Modal (issue + edit) -->
 <div class="modal-overlay" id="modal-loan">
   <div class="modal" style="width:640px">
-    <div class="modal-title">Issue New Loan</div>
+    <div class="modal-title" id="loan-modal-title">Issue New Loan</div>
     <div class="form-single form-group"><label>Date Issued</label><input type="date" id="loan-date" oninput="updateLoanPreview()"></div>
     <div class="form-single form-group"><label>Borrower</label><select id="loan-borrower"></select></div>
     <div class="form-single form-group"><label>Loan Amount (Ksh)</label><input type="number" id="loan-amount" placeholder="e.g. 5000" min="1" oninput="updateLoanPreview()"></div>
@@ -396,15 +405,15 @@
     <div class="alert alert-error" id="loan-amount-warn" style="display:none"></div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('modal-loan')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveLoan()">Issue Loan</button>
+      <button class="btn btn-primary" id="loan-save-btn" onclick="saveLoan()">Issue Loan</button>
     </div>
   </div>
 </div>
 
-<!-- Repayment Modal -->
+<!-- Repayment Modal (record + edit) -->
 <div class="modal-overlay" id="modal-repay">
   <div class="modal">
-    <div class="modal-title">Record Repayment</div>
+    <div class="modal-title" id="repay-modal-title">Record Repayment</div>
     <div class="form-single form-group"><label>Date</label><input type="date" id="repay-date"></div>
     <div class="form-single form-group"><label>Select Loan</label><select id="repay-loan-select" onchange="updateRepayInfo()"></select></div>
     <div class="alert alert-info" id="repay-loan-info" style="display:none"></div>
@@ -415,7 +424,7 @@
     <div class="alert alert-info" id="repay-preview" style="display:none"></div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('modal-repay')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveRepayment()">Save Repayment</button>
+      <button class="btn btn-primary" id="repay-save-btn" onclick="saveRepayment()">Save Repayment</button>
     </div>
   </div>
 </div>
@@ -855,72 +864,97 @@ function getInterestSavingIdsForLoan(loanId) {
 }
 
 /**
- * After any savings edit/delete, recalculate:
- *  - sharesAtIssuance for all loans issued on or after changedDate
- *  - interest distributions in all repayments for those loans
- *  - corresponding interest savings entries
- * Processes loans in chronological order so earlier interest entries
- * correctly influence later loans' share snapshots.
+ * Rebuild one loan from its repayments:
+ *  - removes the loan's old interest savings entries
+ *  - (optionally) re-snapshots member shares as of the loan date
+ *  - redistributes every repayment's interest using the shares
+ *  - recomputes each repayment's outstandingAfter, the loan's interestPaid, outstanding and status
  */
-function recalculateFromDate(changedDate) {
-  const affectedLoans = DB.loans
-    .filter(l=>l.date >= changedDate)
+function recalcLoan(loan, resnapshot) {
+  // Robust removal: match by loanId or repaymentId (handles entries from older file versions)
+  // Also catch orphaned entries (no loanId, no repaymentId) on known repayment dates for this loan.
+  const repaysForThisLoan = DB.repayments.filter(r=>r.loanId===loan.id);
+  const repayIdsForThisLoan = new Set(repaysForThisLoan.map(r=>r.id));
+  const repayDatesForThisLoan = new Set(repaysForThisLoan.map(r=>r.date));
+  DB.savings = DB.savings.filter(s => {
+    if (!s.isInterest) return true;
+    if (s.loanId === loan.id) return false;
+    if (repayIdsForThisLoan.has(s.repaymentId)) return false;
+    if (!s.loanId && !s.repaymentId && repayDatesForThisLoan.has(s.date)) return false;
+    return true;
+  });
+
+  if (resnapshot) loan.sharesAtIssuance = computeSharesAsOf(loan.date);
+
+  const loanRepays = DB.repayments
+    .filter(r=>r.loanId===loan.id)
     .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
 
-  for (const loan of affectedLoans) {
-    // Remove old interest savings entries for this loan
-    // Robust removal: match by loanId or repaymentId (handles entries from older file versions)
-    // Also catch orphaned entries (no loanId, no repaymentId) on known repayment dates for this loan.
-    const repaysForThisLoan = DB.repayments.filter(r=>r.loanId===loan.id);
-    const repayIdsForThisLoan = new Set(repaysForThisLoan.map(r=>r.id));
-    const repayDatesForThisLoan = new Set(repaysForThisLoan.map(r=>r.date));
-    DB.savings = DB.savings.filter(s => {
-      if (!s.isInterest) return true;
-      if (s.loanId === loan.id) return false;
-      if (repayIdsForThisLoan.has(s.repaymentId)) return false;
-      if (!s.loanId && !s.repaymentId && repayDatesForThisLoan.has(s.date)) return false;
-      return true;
-    });
-
-    // Recompute shares as of loan date with cleaned-up state
-    loan.sharesAtIssuance = computeSharesAsOf(loan.date);
-
-    // Reprocess each repayment in order
-    const loanRepays = DB.repayments
-      .filter(r=>r.loanId===loan.id)
-      .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-
-    let totalInterest = 0;
-    for (const repay of loanRepays) {
-      const newDist = [];
-      if (repay.interestPaid > 0) {
-        for (const sh of loan.sharesAtIssuance) {
-          const earned = repay.interestPaid * sh.share;
-          if (earned > 0) {
-            newDist.push({memberIdx:sh.memberIdx, amount:earned});
-            DB.savings.push({
-              id: nextId(DB.savings),
-              month: parseInt(repay.date.split('-')[1]),
-              year:  parseInt(repay.date.split('-')[0]),
-              date:  repay.date,
-              memberIdx: sh.memberIdx,
-              amount: earned,
-              isInterest: true,
-              loanId: loan.id,
-              repaymentId: repay.id
-            });
-          }
+  let totalInterest = 0, running = loan.principal;
+  for (const repay of loanRepays) {
+    const newDist = [];
+    if (repay.interestPaid > 0) {
+      for (const sh of loan.sharesAtIssuance) {
+        const earned = repay.interestPaid * sh.share;
+        if (earned > 0) {
+          newDist.push({memberIdx:sh.memberIdx, amount:earned});
+          DB.savings.push({
+            id: nextId(DB.savings),
+            month: parseInt(repay.date.split('-')[1]),
+            year:  parseInt(repay.date.split('-')[0]),
+            date:  repay.date,
+            memberIdx: sh.memberIdx,
+            amount: earned,
+            isInterest: true,
+            loanId: loan.id,
+            repaymentId: repay.id
+          });
         }
       }
-      repay.interestDistribution = newDist;
-      totalInterest += repay.interestPaid;
     }
-
-    loan.interestPaid = totalInterest;
-    const paidPrincipal = loanRepays.reduce((s,r)=>s+r.principalPaid,0);
-    loan.outstanding = Math.max(0, loan.principal - paidPrincipal);
-    loan.status = loan.outstanding===0 ? 'repaid' : 'active';
+    repay.interestDistribution = newDist;
+    totalInterest += repay.interestPaid;
+    running = Math.max(0, running - repay.principalPaid);
+    repay.outstandingAfter = running;
   }
+
+  loan.interestPaid = totalInterest;
+  const paidPrincipal = loanRepays.reduce((s,r)=>s+r.principalPaid,0);
+  loan.outstanding = Math.max(0, loan.principal - paidPrincipal);
+  loan.status = loan.outstanding===0 ? 'repaid' : 'active';
+}
+
+/**
+ * After any savings / MGR / loan / repayment edit, recalculate every loan issued on or after
+ * changedDate, in chronological order (so earlier interest entries correctly influence later
+ * loans' share snapshots).
+ *  skipSnapId  — loan whose existing share snapshot must be kept (not re-snapshotted)
+ *  includeLoanId — loan to process even if issued before changedDate
+ */
+function recalculateFromDate(changedDate, skipSnapId, includeLoanId) {
+  const affectedLoans = DB.loans
+    .filter(l=>l.date >= changedDate || l.id === includeLoanId)
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  for (const loan of affectedLoans) recalcLoan(loan, loan.id !== skipSnapId);
+}
+
+/**
+ * Run an edit atomically. fn() mutates DB and returns an error string to reject the edit.
+ * If fn errors, throws, or leaves the books inconsistent, DB is rolled back and nothing is saved.
+ */
+function applyEdit(fn) {
+  const backup = JSON.stringify(DB);
+  const poolBefore = getAvailableLoanPool();
+  let err = null;
+  try { err = fn(); } catch(e) { err = 'Unexpected error: ' + e.message; }
+  if (!err) {
+    const poolAfter = getAvailableLoanPool();
+    if (poolAfter < -0.005 && poolAfter < poolBefore - 0.005)
+      err = `the savings pool (${fmtKes(poolAfter + DB.loans.filter(l=>l.status==='active').reduce((s,l)=>s+l.outstanding,0))}) would fall below the outstanding loans.`;
+  }
+  if (err) { DB = JSON.parse(backup); alert('Edit blocked: ' + err); return false; }
+  saveData();
+  return true;
 }
 
 // ╔══════════════════════════════════════════════════════════╗
@@ -1009,7 +1043,7 @@ function buildNav() {
   ).join('');
   const isAdmin = currentUser.role==='admin';
   ['btn-new-mgr','btn-new-saving','btn-new-loan','btn-new-repay'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=isAdmin?'':'none';});
-  ['mgr-action-head','sav-action-head','loan-action-head'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=isAdmin?'Actions':'';});
+  ['mgr-action-head','sav-action-head','loan-action-head','repay-action-head'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=isAdmin?'Actions':'';});
 }
 
 function showPage(id) {
@@ -1021,6 +1055,10 @@ function showPage(id) {
 
 function renderPage(id) {
   ({dashboard:renderDashboard,mgr:renderMgr,savings:renderSavings,loans:renderLoans,repayments:renderRepayments,'monthly-totals':renderMonthlyTotals,members:renderMembers,'member-portal':renderMemberPortal})[id]?.();
+}
+
+function renderAll() {
+  ['dashboard','mgr','savings','loans','repayments','monthly-totals','members'].forEach(renderPage);
 }
 
 // ╔══════════════════════════════════════════════════════════╗
@@ -1062,17 +1100,31 @@ function renderDashboard() {
 // ╔══════════════════════════════════════════════════════════╗
 // ║  MGR                                                     ║
 // ╚══════════════════════════════════════════════════════════╝
-function openMgrModal() {
+let editMgrId = null;
+
+function openMgrModal(id) {
+  editMgrId = id || null;
+  const m = editMgrId ? DB.mgr.find(x=>x.id===editMgrId) : null;
+  if (editMgrId && !m) { editMgrId = null; return; }
   populateMonthYear('mgr-month','mgr-year');
-  document.getElementById('mgr-date').value = new Date().toISOString().split('T')[0];
-  document.getElementById('mgr-recipient').innerHTML = MEMBERS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
-  document.getElementById('mgr-member-checks').innerHTML = MEMBERS.map((m,i)=>`
+  document.getElementById('mgr-date').value = m ? m.date : new Date().toISOString().split('T')[0];
+  document.getElementById('mgr-recipient').innerHTML = MEMBERS.map((mm,i)=>`<option value="${i}">${mm}</option>`).join('');
+  document.getElementById('mgr-member-checks').innerHTML = MEMBERS.map((mm,i)=>`
     <label style="display:flex;align-items:center;gap:6px;padding:4px;border-radius:4px;cursor:pointer">
-      <input type="checkbox" checked value="${i}" style="accent-color:var(--green-mid)" onchange="updateMgrPreview()">
-      <span>${m.split(' ')[0]} ${m.split(' ')[1]}</span>
+      <input type="checkbox" ${(!m||m.contributorIdxs.includes(i))?'checked':''} value="${i}" style="accent-color:var(--green-mid)" onchange="updateMgrPreview()">
+      <span>${mm.split(' ')[0]} ${mm.split(' ')[1]}</span>
     </label>`).join('');
-  document.getElementById('mgr-reinvest').value = 0;
+  document.getElementById('mgr-reinvest').value = m ? (m.reinvestAmount||0) : 0;
   document.getElementById('mgr-reinvest-preview').style.display='none';
+  if (m) {
+    const ys = document.getElementById('mgr-year');
+    if (![...ys.options].some(o=>parseInt(o.value)===m.year)) ys.innerHTML += `<option value="${m.year}">${m.year}</option>`;
+    document.getElementById('mgr-month').value = m.month;
+    ys.value = m.year;
+    document.getElementById('mgr-recipient').value = m.recipientIdx;
+  }
+  document.getElementById('mgr-modal-title').textContent = m ? 'Edit MGR Month' : 'Record MGR Month';
+  document.getElementById('mgr-save-btn').textContent = m ? 'Save Changes' : 'Save';
   updateMgrPreview();
   updateMgrReinvestMax();
   openModal('modal-mgr');
@@ -1117,9 +1169,28 @@ function saveMgr() {
 
   if (!date) { alert('Please select a date.'); return; }
   if (!contributorIdxs.length) { alert('At least one member must have contributed.'); return; }
-  if (DB.mgr.find(m=>m.month===month&&m.year===year)) { alert(`MGR for ${MONTHS[month-1]} ${year} already recorded.`); return; }
+  if (DB.mgr.find(m=>m.month===month&&m.year===year&&m.id!==editMgrId)) { alert(`MGR for ${MONTHS[month-1]} ${year} already recorded.`); return; }
   const maxReinvest = contributorIdxs.length*1000;
   if (reinvestAmount > maxReinvest) { alert(`Reinvestment (${fmtKes(reinvestAmount)}) exceeds payout (${fmtKes(maxReinvest)}).`); return; }
+
+  if (editMgrId) {
+    const id = editMgrId;
+    const ok = applyEdit(()=>{
+      const m = DB.mgr.find(x=>x.id===id);
+      if (!m) return 'MGR record not found.';
+      const oldEntry = DB.savings.find(s=>s.isMgrReinvestment && s.mgrId===id);
+      const earliest = [m.date, date, oldEntry?oldEntry.date:date].sort()[0];
+      DB.savings = DB.savings.filter(s=>!(s.isMgrReinvestment && s.mgrId===id));
+      Object.assign(m, {month, year, date, recipientIdx, contributorIdxs, reinvestAmount});
+      if (reinvestAmount > 0) {
+        DB.savings.push({id:nextId(DB.savings), month, year, date, memberIdx:recipientIdx, amount:reinvestAmount, isInterest:false, isMgrReinvestment:true, mgrId:id});
+      }
+      recalculateFromDate(earliest);
+      return null;
+    });
+    if (!ok) return;
+    closeModal('modal-mgr'); renderAll(); return;
+  }
 
   DB.mgr.push({id:nextId(DB.mgr), month, year, date, recipientIdx, contributorIdxs, reinvestAmount});
 
@@ -1154,7 +1225,7 @@ function renderMgr() {
       <td class="bold">${fmtKes(total)}</td>
       <td class="${m.reinvestAmount>0?'bold green':'muted'}">${m.reinvestAmount>0?fmtKes(m.reinvestAmount):'—'}</td>
       <td>${fmtKes(takenHome)}</td>
-      ${isAdmin?`<td><button class="btn btn-sm btn-danger" onclick="deleteMgr(${m.id})">Delete</button></td>`:'<td></td>'}
+      ${isAdmin?`<td><div class="btn-action-group"><button class="btn btn-sm btn-warn" onclick="openMgrModal(${m.id})">Edit</button><button class="btn btn-sm btn-danger" onclick="deleteMgr(${m.id})">Delete</button></div></td>`:'<td></td>'}
     </tr>`;
   }).join('');
 }
@@ -1277,18 +1348,32 @@ function deleteSaving(id) {
 // ╔══════════════════════════════════════════════════════════╗
 // ║  LOANS                                                   ║
 // ╚══════════════════════════════════════════════════════════╝
-function openLoanModal() {
-  document.getElementById('loan-date').value = new Date().toISOString().split('T')[0];
+let editLoanId = null;
+
+function openLoanModal(id) {
+  editLoanId = id || null;
+  const l = editLoanId ? DB.loans.find(x=>x.id===editLoanId) : null;
+  if (editLoanId && !l) { editLoanId = null; return; }
+  document.getElementById('loan-date').value = l ? l.date : new Date().toISOString().split('T')[0];
   document.getElementById('loan-borrower').innerHTML = MEMBERS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
-  document.getElementById('loan-amount').value='';
+  if (l) document.getElementById('loan-borrower').value = l.borrowerIdx;
+  document.getElementById('loan-amount').value = l ? l.principal : '';
   document.getElementById('loan-shares-table').style.display='none';
+  document.getElementById('loan-modal-title').textContent = l ? 'Edit Loan' : 'Issue New Loan';
+  document.getElementById('loan-save-btn').textContent = l ? 'Save Changes' : 'Issue Loan';
   updateLoanPreview();
   openModal('modal-loan');
 }
 
+/** Pool available for the loan being entered (when editing, the loan's own outstanding is released back). */
+function loanFormPool() {
+  const l = editLoanId ? DB.loans.find(x=>x.id===editLoanId) : null;
+  return getAvailableLoanPool() + (l && l.status==='active' ? l.outstanding : 0);
+}
+
 function updateLoanPreview() {
   const date = document.getElementById('loan-date').value || new Date().toISOString().split('T')[0];
-  const pool = getAvailableLoanPool();
+  const pool = loanFormPool();
   document.getElementById('loan-pool-info').textContent =
     `Available pool (current): ${fmtKes(pool)} | Total savings: ${fmtKes(getTotalSavingsPool())}`;
 
@@ -1336,10 +1421,31 @@ function saveLoan() {
   const date=document.getElementById('loan-date').value;
   const borrowerIdx=parseInt(document.getElementById('loan-borrower').value);
   const amount=parseFloat(document.getElementById('loan-amount').value);
-  const pool=getAvailableLoanPool();
+  const pool=loanFormPool();
   if(!date){alert('Please select a date.');return;}
   if(!amount||amount<=0){alert('Please enter a valid amount.');return;}
   if(amount>pool){alert(`Amount exceeds available pool (${fmtKes(pool)}).`);return;}
+
+  if (editLoanId) {
+    const id = editLoanId;
+    const loan = DB.loans.find(l=>l.id===id);
+    if (!loan) { alert('Loan not found.'); return; }
+    const principalRepaid = DB.repayments.filter(r=>r.loanId===id).reduce((s,r)=>s+r.principalPaid,0);
+    if (amount < principalRepaid - 0.005) {
+      alert(`Edit blocked: principal repaid so far (${fmtKes(principalRepaid)}) would exceed the new loan amount (${fmtKes(amount)}). Edit or correct the repayments first.`);
+      return;
+    }
+    const ok = applyEdit(()=>{
+      const l = DB.loans.find(x=>x.id===id);
+      const earliest = l.date < date ? l.date : date;
+      l.date = date; l.borrowerIdx = borrowerIdx; l.principal = amount;
+      recalculateFromDate(earliest, null, id);
+      return null;
+    });
+    if (!ok) return;
+    closeModal('modal-loan'); renderAll(); return;
+  }
+
   DB.loans.push({id:nextId(DB.loans),date,borrowerIdx,principal:amount,outstanding:amount,interestPaid:0,status:'active',sharesAtIssuance:computeSharesAsOf(date)});
   saveData(); closeModal('modal-loan'); renderPage('loans'); renderPage('dashboard');
 }
@@ -1374,7 +1480,7 @@ function renderLoans() {
       <td class="bold${l.status==='active'?' gold':''}">${l.status==='active'?fmtKes(l.outstanding):'—'}</td>
       <td class="green">${fmtKes(l.interestPaid)}</td>
       <td><span class="badge ${l.status==='active'?'badge-gold':'badge-green'}">${l.status==='active'?'Active':'Repaid'}</span></td>
-      ${isAdmin?`<td><div class="btn-action-group">${l.status==='active'?`<button class="btn btn-sm btn-danger" onclick="deleteLoan(${l.id})">Delete</button>`:''}<button class="btn btn-sm btn-gold" onclick="recalcLoanShares(${l.id})" title="Recalculate interest distributions using correct shares as of loan date">↻ Recalc</button></div></td>`:'<td></td>'}
+      ${isAdmin?`<td><div class="btn-action-group"><button class="btn btn-sm btn-warn" onclick="openLoanModal(${l.id})">Edit</button>${l.status==='active'?`<button class="btn btn-sm btn-danger" onclick="deleteLoan(${l.id})">Delete</button>`:''}<button class="btn btn-sm btn-gold" onclick="recalcLoanShares(${l.id})" title="Recalculate interest distributions using correct shares as of loan date">↻ Recalc</button></div></td>`:'<td></td>'}
     </tr>`).join('');
 }
 
@@ -1398,18 +1504,42 @@ function deleteLoan(id) {
 // ╔══════════════════════════════════════════════════════════╗
 // ║  REPAYMENTS                                              ║
 // ╚══════════════════════════════════════════════════════════╝
-function openRepayModal() {
-  const activeLoans=DB.loans.filter(l=>l.status==='active');
-  if(!activeLoans.length){alert('No active loans.');return;}
-  document.getElementById('repay-date').value=new Date().toISOString().split('T')[0];
-  document.getElementById('repay-principal').value=0;
-  document.getElementById('repay-interest').value=0;
+let editRepayId = null;
+
+function openRepayModal(id) {
+  editRepayId = id || null;
+  const r = editRepayId ? DB.repayments.find(x=>x.id===editRepayId) : null;
+  if (editRepayId && !r) { editRepayId = null; return; }
+  const sel = document.getElementById('repay-loan-select');
+  if (r) {
+    const loan = DB.loans.find(l=>l.id===r.loanId);
+    sel.innerHTML = `<option value="${loan.id}">${MEMBERS[loan.borrowerIdx]} — Loan #${loan.id} (issued ${fmtDate(loan.date)})</option>`;
+    sel.disabled = true;
+    document.getElementById('repay-date').value = r.date;
+    document.getElementById('repay-principal').value = r.principalPaid;
+    document.getElementById('repay-interest').value = r.interestPaid;
+  } else {
+    const activeLoans=DB.loans.filter(l=>l.status==='active');
+    if(!activeLoans.length){alert('No active loans.');return;}
+    sel.disabled = false;
+    document.getElementById('repay-date').value=new Date().toISOString().split('T')[0];
+    document.getElementById('repay-principal').value=0;
+    document.getElementById('repay-interest').value=0;
+    sel.innerHTML=activeLoans.map(l=>
+      `<option value="${l.id}">${MEMBERS[l.borrowerIdx]} — ${fmtKes(l.outstanding)} outstanding (issued ${fmtDate(l.date)})</option>`).join('');
+  }
   document.getElementById('repay-loan-info').style.display='none';
   document.getElementById('repay-preview').style.display='none';
-  document.getElementById('repay-loan-select').innerHTML=activeLoans.map(l=>
-    `<option value="${l.id}">${MEMBERS[l.borrowerIdx]} — ${fmtKes(l.outstanding)} outstanding (issued ${fmtDate(l.date)})</option>`).join('');
+  document.getElementById('repay-modal-title').textContent = r ? 'Edit Repayment' : 'Record Repayment';
+  document.getElementById('repay-save-btn').textContent = r ? 'Save Changes' : 'Save Repayment';
   updateRepayInfo();
   openModal('modal-repay');
+}
+
+/** Balance available for this repayment's principal (when editing, the repayment's own principal is released). */
+function repayBaseOutstanding(loan) {
+  const r = editRepayId ? DB.repayments.find(x=>x.id===editRepayId) : null;
+  return loan.outstanding + (r ? r.principalPaid : 0);
 }
 
 function updateRepayInfo() {
@@ -1417,19 +1547,24 @@ function updateRepayInfo() {
   if(!loan)return;
   const info=document.getElementById('repay-loan-info');
   info.style.display='block';
-  info.textContent=`Outstanding: ${fmtKes(loan.outstanding)} • Expected interest this month: ${fmtKes(loan.outstanding*0.1)}`;
-  document.getElementById('repay-interest').value=(loan.outstanding*0.1).toFixed(2);
+  if (editRepayId) {
+    info.textContent=`Balance excluding this repayment: ${fmtKes(repayBaseOutstanding(loan))} • Interest at 10% of that: ${fmtKes(repayBaseOutstanding(loan)*0.1)}`;
+  } else {
+    info.textContent=`Outstanding: ${fmtKes(loan.outstanding)} • Expected interest this month: ${fmtKes(loan.outstanding*0.1)}`;
+    document.getElementById('repay-interest').value=(loan.outstanding*0.1).toFixed(2);
+  }
   updateRepayPreview();
 }
 
 function updateRepayPreview() {
   const loan=DB.loans.find(l=>l.id===parseInt(document.getElementById('repay-loan-select').value));
   if(!loan)return;
+  const base=repayBaseOutstanding(loan);
   const principal=parseFloat(document.getElementById('repay-principal').value)||0;
   const interest=parseFloat(document.getElementById('repay-interest').value)||0;
-  const remaining=loan.outstanding-principal;
+  const remaining=base-principal;
   const prev=document.getElementById('repay-preview');
-  if(principal>loan.outstanding){prev.className='alert alert-error';prev.style.display='block';prev.textContent=`Principal (${fmtKes(principal)}) exceeds outstanding (${fmtKes(loan.outstanding)})!`;return;}
+  if(principal>base+0.005){prev.className='alert alert-error';prev.style.display='block';prev.textContent=`Principal (${fmtKes(principal)}) exceeds outstanding (${fmtKes(base)})!`;return;}
   prev.className='alert alert-info';prev.style.display='block';
   prev.innerHTML=`Outstanding after: <strong>${fmtKes(Math.max(0,remaining))}</strong>${remaining<=0?' — <strong style="color:var(--green-mid)">Loan fully repaid!</strong>':''}${interest>0?`<br>Interest of <strong>${fmtKes(interest)}</strong> distributed based on shares locked at loan issuance.`:''}`;
 }
@@ -1442,8 +1577,29 @@ function saveRepayment() {
   if(!date){alert('Please select a date.');return;}
   const loan=DB.loans.find(l=>l.id===loanId);
   if(!loan)return;
-  if(principalPaid>loan.outstanding){alert('Principal paid exceeds outstanding balance.');return;}
+  if(principalPaid<0||interestPaid<0){alert('Amounts cannot be negative.');return;}
   if(principalPaid===0&&interestPaid===0){alert('Enter at least a principal or interest amount.');return;}
+
+  if (editRepayId) {
+    const id = editRepayId;
+    const othersPrincipal = DB.repayments.filter(r=>r.loanId===loanId&&r.id!==id).reduce((s,r)=>s+r.principalPaid,0);
+    if (othersPrincipal + principalPaid > loan.principal + 0.005) {
+      alert(`Edit blocked: total principal repaid (${fmtKes(othersPrincipal+principalPaid)}) would exceed the loan principal (${fmtKes(loan.principal)}).`);
+      return;
+    }
+    const ok = applyEdit(()=>{
+      const r = DB.repayments.find(x=>x.id===id);
+      const l = DB.loans.find(x=>x.id===loanId);
+      const earliest = r.date < date ? r.date : date;
+      r.date = date; r.principalPaid = principalPaid; r.interestPaid = interestPaid;
+      recalculateFromDate(earliest, loanId, loanId);   // keep this loan's issuance snapshot, refresh later loans
+      return null;
+    });
+    if (!ok) return;
+    closeModal('modal-repay'); renderAll(); return;
+  }
+
+  if(principalPaid>loan.outstanding){alert('Principal paid exceeds outstanding balance.');return;}
 
   const outstandingAfter=loan.outstanding-principalPaid;
   const repayId=nextId(DB.repayments);
@@ -1474,8 +1630,9 @@ function saveRepayment() {
 }
 
 function renderRepayments() {
+  const isAdmin=currentUser.role==='admin';
   const tbody=document.getElementById('repay-tbody');
-  if(!DB.repayments.length){tbody.innerHTML='<tr><td colspan="7" class="center muted">No repayments recorded yet</td></tr>';return;}
+  if(!DB.repayments.length){tbody.innerHTML='<tr><td colspan="8" class="center muted">No repayments recorded yet</td></tr>';return;}
   tbody.innerHTML=[...DB.repayments].reverse().map(r=>{
     const loan=DB.loans.find(l=>l.id===r.loanId);
     const dist=r.interestDistribution&&r.interestDistribution.length
@@ -1488,79 +1645,77 @@ function renderRepayments() {
       <td class="green">${r.interestPaid>0?fmtKes(r.interestPaid):'—'}</td>
       <td>${fmtKes(r.outstandingAfter)}</td>
       <td style="font-size:12px;max-width:220px;word-break:break-word">${dist}</td>
+      ${isAdmin?`<td><button class="btn btn-sm btn-warn" onclick="openRepayModal(${r.id})">Edit</button></td>`:'<td></td>'}
     </tr>`;
   }).join('');
 }
 
 // ╔══════════════════════════════════════════════════════════╗
-// ║  MONTHLY TOTALS                                          ║
+// ║  MONTHLY TOTALS  (money in / money out)                  ║
 // ╚══════════════════════════════════════════════════════════╝
 /**
- * Aggregate savings, MGR and repayment activity by calendar month + year.
- * Only months with at least one transaction (in any category) are included.
- * Returned rows are sorted newest month first.
+ * Aggregate cash movement by calendar month + year (newest first).
+ *  IN  = regular savings + MGR collected + principal repaid + interest repaid
+ *  OUT = MGR taken home (collected − reinvested) + loans issued
+ *  Interest credited to savings and MGR reinvestments are shown but NOT added to IN
+ *  (they are already counted under repayments / MGR collected).
  */
 function computeMonthlyTotals() {
-  const map = {}; // "YYYY-MM" -> row
+  const map = {};
   function getRow(year, month) {
     const key = year + '-' + String(month).padStart(2, '0');
-    if (!map[key]) {
-      map[key] = {
-        year, month,
-        savRegular: 0, savInterest: 0, savReinvest: 0,
-        mgrCollected: 0, mgrReinvested: 0,
-        repayPrincipal: 0, repayInterest: 0
-      };
-    }
+    if (!map[key]) map[key] = {year, month, savRegular:0, savInterest:0, savReinvest:0,
+      mgrCollected:0, mgrTaken:0, repayPrincipal:0, repayInterest:0, loansIssued:0};
     return map[key];
   }
-
   DB.savings.forEach(s => {
     const row = getRow(s.year, s.month);
     if (s.isInterest) row.savInterest += s.amount;
     else if (s.isMgrReinvestment) row.savReinvest += s.amount;
     else row.savRegular += s.amount;
   });
-
   DB.mgr.forEach(m => {
     const row = getRow(m.year, m.month);
-    row.mgrCollected += m.contributorIdxs.length * 1000;
-    row.mgrReinvested += (m.reinvestAmount || 0);
+    const collected = m.contributorIdxs.length * 1000;
+    row.mgrCollected += collected;
+    row.mgrTaken += collected - (m.reinvestAmount || 0);
   });
-
   DB.repayments.forEach(r => {
-    const year = parseInt(r.date.split('-')[0], 10);
-    const month = parseInt(r.date.split('-')[1], 10);
-    const row = getRow(year, month);
+    const row = getRow(parseInt(r.date.split('-')[0], 10), parseInt(r.date.split('-')[1], 10));
     row.repayPrincipal += r.principalPaid;
     row.repayInterest += r.interestPaid;
   });
-
-  return Object.values(map).sort((a, b) => (b.year - a.year) || (b.month - a.month));
+  DB.loans.forEach(l => {
+    const row = getRow(parseInt(l.date.split('-')[0], 10), parseInt(l.date.split('-')[1], 10));
+    row.loansIssued += l.principal;
+  });
+  return Object.values(map).map(r => {
+    r.totalIn  = r.savRegular + r.mgrCollected + r.repayPrincipal + r.repayInterest;
+    r.totalOut = r.mgrTaken + r.loansIssued;
+    r.net      = r.totalIn - r.totalOut;
+    return r;
+  }).sort((a, b) => (b.year - a.year) || (b.month - a.month));
 }
 
 function renderMonthlyTotals() {
   const tbody = document.getElementById('monthly-totals-tbody');
   const rows = computeMonthlyTotals();
   if (!rows.length) { tbody.innerHTML = '<tr><td colspan="11" class="center muted">No activity recorded yet</td></tr>'; return; }
-  tbody.innerHTML = rows.map(r => {
-    const savTotal = r.savRegular + r.savInterest + r.savReinvest;
-    const mgrTaken = r.mgrCollected - r.mgrReinvested;
-    const repayTotal = r.repayPrincipal + r.repayInterest;
-    return `<tr>
+  const d = v => v > 0 ? fmtKes(v) : '—';
+  tbody.innerHTML = rows.map(r => `<tr>
       <td class="bold">${MONTHS[r.month - 1]} ${r.year}</td>
-      <td style="border-left:1px solid var(--border)">${r.savRegular > 0 ? fmtKes(r.savRegular) : '—'}</td>
-      <td class="green">${r.savInterest > 0 ? fmtKes(r.savInterest) : '—'}</td>
-      <td class="gold">${r.savReinvest > 0 ? fmtKes(r.savReinvest) : '—'}</td>
-      <td class="bold">${fmtKes(savTotal)}</td>
-      <td style="border-left:1px solid var(--border)">${r.mgrCollected > 0 ? fmtKes(r.mgrCollected) : '—'}</td>
-      <td class="gold">${r.mgrReinvested > 0 ? fmtKes(r.mgrReinvested) : '—'}</td>
-      <td>${r.mgrCollected > 0 ? fmtKes(mgrTaken) : '—'}</td>
-      <td style="border-left:1px solid var(--border)">${r.repayPrincipal > 0 ? fmtKes(r.repayPrincipal) : '—'}</td>
-      <td class="green">${r.repayInterest > 0 ? fmtKes(r.repayInterest) : '—'}</td>
-      <td class="bold">${repayTotal > 0 ? fmtKes(repayTotal) : '—'}</td>
-    </tr>`;
-  }).join('');
+      <td style="border-left:1px solid var(--border)">${d(r.savRegular)}</td>
+      <td class="muted">${d(r.savInterest)}</td>
+      <td class="muted">${d(r.savReinvest)}</td>
+      <td style="border-left:1px solid var(--border)">${d(r.mgrCollected)}</td>
+      <td>${r.mgrCollected > 0 ? fmtKes(r.mgrTaken) : '—'}</td>
+      <td style="border-left:1px solid var(--border)">${d(r.repayPrincipal)}</td>
+      <td>${d(r.repayInterest)}</td>
+      <td style="border-left:1px solid var(--border)">${d(r.loansIssued)}</td>
+      <td class="bold green" style="border-left:1px solid var(--border)">${fmtKes(r.totalIn)}</td>
+      <td class="bold red">${fmtKes(r.totalOut)}</td>
+      <td class="bold ${r.net < -0.005 ? 'red' : 'green'}">${fmtKes(r.net)}</td>
+    </tr>`).join('');
 }
 
 // ╔══════════════════════════════════════════════════════════╗
